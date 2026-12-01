@@ -1,3 +1,4 @@
+import { severity, atLeast, countDiff, topSeverity } from './diff.js';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -28,16 +29,18 @@ $('clear').onclick = async e => {
 
 let tabId = null;
 const send = msg => chrome.runtime.sendMessage({ ...msg, tabId });
+$('min').onchange = () => send({ type: 'minSeverity', value: $('min').value }).then(render);
 const trust = (kind, value) => send({ type: 'trust', kind, value }).then(render);
 
-function section(title, kind, items, rowText) {
+function section(title, kind, items, rowText, min) {
   const s = el('div', 'section');
   const head = el('div', 'sechead'); head.append(el('h2', null, `${title} (${items.length})`));
   if (items.length > 1) { const b = el('button', 'trustall', 'Trust all'); b.onclick = async () => { for (const i of items) await send({ type: 'trust', kind, value: i }); send({ type: 'popup' }).then(render); }; head.append(b); }
   s.append(head);
   for (const i of items) {
     const [name, desc] = rowText(i);
-    const r = el('div', 'item'); const t = el('div', 'txt'); t.append(el('b', null, name)); if (desc) t.append(el('small', null, desc));
+    const sev = severity(kind, i);
+    const r = el('div', 'item sev-' + sev + (atLeast(sev, min) ? '' : ' below')); const t = el('div', 'txt'); t.append(el('b', null, name), el('span', 'tag', sev)); if (desc) t.append(el('small', null, desc));
     const b = el('button', 'trust', 'Trust'); b.title = 'Treat as expected for this site'; b.onclick = () => trust(kind, i);
     r.append(el('span', 'dot'), t, b); s.append(r);
   }
@@ -61,7 +64,9 @@ function render(r) {
   $('mute').hidden = !r;
   if (!r) { out.append(el('div', 'hint', 'Nothing to show for this tab. Open a regular web page (http or https) and reload it.')); return; }
   const { site, diff, baseline, muted } = r;
-  const n = diff.thirdParties.length + diff.capabilities.length + diff.scripts.length;
+  const min = r.minSeverity || 'low';
+  $('min').value = min;
+  const n = countDiff(diff);
   $('mute').textContent = muted ? 'Unmute this site' : 'Mute this site';
   $('mute').onclick = () => send({ type: 'mute', muted: !muted }).then(render);
   out.append(el('div', 'site', site));
@@ -78,10 +83,11 @@ function render(r) {
   }
   out.append(el('div', 'sub', `Compared with ${baseline.visits} earlier visit${baseline.visits > 1 ? 's' : ''}`));
   pill.textContent = n ? `${n} new` : 'No changes'; pill.classList.add(n ? 'bad' : 'ok');
+  if (n) pill.classList.add('sev-' + topSeverity(diff));
   if (!n) out.append(el('div', 'empty', '✓ Nothing new since your earlier visits'));
-  if (diff.capabilities.length) out.append(section('New capabilities', 'capabilities', diff.capabilities, capText));
-  if (diff.scripts.length) out.append(section('Changed scripts', 'scripts', diff.scripts, scriptText));
-  if (diff.thirdParties.length) out.append(section('New third-party domains', 'thirdParties', diff.thirdParties, domText));
+  if (diff.capabilities.length) out.append(section('New capabilities', 'capabilities', diff.capabilities, capText, min));
+  if (diff.scripts.length) out.append(section('Changed scripts', 'scripts', diff.scripts, scriptText, min));
+  if (diff.thirdParties.length) out.append(section('New third-party domains', 'thirdParties', diff.thirdParties, domText, min));
   const k = known(baseline); if (k) out.append(k);
 }
 

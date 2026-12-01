@@ -9,6 +9,7 @@ Status: prototype. Everything stays local (`chrome.storage`); nothing is sent an
 - Third-party detection uses the Public Suffix List, so `a.github.io` and `b.github.io`, or `x.co.uk` and `y.co.uk`, are different sites.
 - Flags new third-party domains and newly used capabilities (geolocation, camera/mic, clipboard read, service worker, notifications, WebRTC, screen capture) compared with your earlier visits.
 - **Script change detection:** external scripts are hashed (SHA-256, truncated); a known script URL whose content changed is flagged. Brand-new scripts are not (new origins are covered by the domain diff). Sites that serve different content per request, or rotate content-hashed file names, can give false positives or no signal.
+- **Severity levels:** each change is high (changed script, location, camera/mic, screen capture, clipboard read), medium (WebRTC, notifications, unknown capabilities) or low (new third-party domain, service worker). The badge colour follows the highest severity, and the popup's "Badge counts" setting (all / medium and up / high only) decides what counts towards the badge. Lower items stay listed in the popup.
 - **Trust and mute:** mark an item (or all items of a kind) as expected for a site, or mute a site's badge.
 
 ## Try it

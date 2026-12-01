@@ -1,5 +1,5 @@
-:root{--bg:#fff;--fg:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#f8fafc;--accent:#2563eb;--bad:#dc2626;--bad-bg:#fef2f2;--ok:#16a34a;--ok-bg:#f0fdf4;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--muted:#94a3b8;--line:#1e293b;--card:#131c31;--accent:#60a5fa;--bad:#f87171;--bad-bg:#2a1518;--ok:#4ade80;--ok-bg:#122318}}
+:root{--bg:#fff;--fg:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#f8fafc;--accent:#2563eb;--bad:#dc2626;--bad-bg:#fef2f2;--ok:#16a34a;--ok-bg:#f0fdf4;--hi:#dc2626;--hi-bg:#fef2f2;--md:#b45309;--md-bg:#fffbeb;--lo:#64748b;--lo-bg:#f1f5f9;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--muted:#94a3b8;--line:#1e293b;--card:#131c31;--accent:#60a5fa;--bad:#f87171;--bad-bg:#2a1518;--ok:#4ade80;--ok-bg:#122318;--hi:#f87171;--hi-bg:#2a1518;--md:#fbbf24;--md-bg:#2a2010;--lo:#94a3b8;--lo-bg:#1a2338}}
 *{box-sizing:border-box}
 body{margin:0;width:340px;max-height:560px;overflow-y:auto;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -41,3 +41,14 @@ button.trustall{background:none;border:0;color:var(--accent);font-size:11.5px;pa
 .pill.mute{background:var(--card);color:var(--muted)}
 .muted-note{padding:10px;border-radius:8px;background:var(--card);color:var(--muted)}
 footer{gap:10px}
+
+.item.sev-high{background:var(--hi-bg)}.item.sev-high .dot{background:var(--hi)}
+.item.sev-medium{background:var(--md-bg)}.item.sev-medium .dot{background:var(--md)}
+.item.sev-low{background:var(--lo-bg)}.item.sev-low .dot{background:var(--lo)}
+.item.below{opacity:.65}
+.tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;vertical-align:1px;background:var(--bg);color:var(--muted)}
+.sev-high .tag{color:var(--hi)}.sev-medium .tag{color:var(--md)}
+.pill.bad.sev-medium{background:var(--md-bg);color:var(--md)}
+.pill.bad.sev-low{background:var(--lo-bg);color:var(--lo)}
+.settings{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.settings select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px}

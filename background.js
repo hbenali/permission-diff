@@ -1,4 +1,4 @@
-import { normalizeBaseline, emptyVisit, diffVisit, mergeBaseline, trustItem, countDiff, isThirdParty, scriptKey } from './diff.js';
+import { normalizeBaseline, emptyVisit, diffVisit, mergeBaseline, trustItem, countDiff, topSeverity, LEVELS, isThirdParty, scriptKey } from './diff.js';
 
 const MAX_SCRIPT_BYTES = 3 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10000;
@@ -14,12 +14,17 @@ const getBaseline = async site => normalizeBaseline((await chrome.storage.local.
 const setBaseline = (site, b) => chrome.storage.local.set({ ['b:' + site]: b });
 const isMuted = async site => !!(await chrome.storage.local.get('m:' + site))['m:' + site];
 
+const BADGE_COLORS = { high: '#c0392b', medium: '#d98200', low: '#6b7280' };
+const getMin = async () => { const m = (await chrome.storage.local.get('minSeverity')).minSeverity; return LEVELS.includes(m) ? m : 'low'; };
+
 async function refresh(tabId, v) {
   v.diff = diffVisit(await getBaseline(v.site), v);
   await setVisit(tabId, v);
-  const n = (await isMuted(v.site)) ? 0 : countDiff(v.diff);
+  const min = await getMin();
+  const muted = await isMuted(v.site);
+  const n = muted ? 0 : countDiff(v.diff, min);
   chrome.action.setBadgeText({ tabId, text: n ? String(n) : '' });
-  chrome.action.setBadgeBackgroundColor({ tabId, color: '#c0392b' });
+  chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[topSeverity(v.diff, min)] || BADGE_COLORS.low });
 }
 
 const commit = tabId => serial(async () => {
@@ -91,13 +96,14 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (m.type === 'cap' && sender.tab) { observe(sender.tab.id, 'capabilities', m.cap); return; }
   if (m.type === 'popup') { popupState(m.tabId).then(respond); return true; }
   if (m.type === 'trust') { trust(m.tabId, m.kind, m.value).then(respond); return true; }
+  if (m.type === 'minSeverity') { setMin(m.tabId, m.value).then(respond); return true; }
   if (m.type === 'mute') { mute(m.tabId, m.muted).then(respond); return true; }
 });
 
 async function popupState(tabId) {
   const v = await getVisit(tabId);
   if (!v) return null;
-  return { site: v.site, diff: v.diff, baseline: await getBaseline(v.site), muted: await isMuted(v.site) };
+  return { site: v.site, diff: v.diff, baseline: await getBaseline(v.site), muted: await isMuted(v.site), minSeverity: await getMin() };
 }
 
 const trust = (tabId, kind, value) => serial(async () => {
@@ -118,6 +124,15 @@ const mute = (tabId, muted) => serial(async () => {
   if (!v) return null;
   if (muted) await chrome.storage.local.set({ ['m:' + v.site]: true });
   else await chrome.storage.local.remove('m:' + v.site);
+  await refresh(tabId, v);
+  return popupState(tabId);
+});
+
+const setMin = (tabId, value) => serial(async () => {
+  if (!LEVELS.includes(value)) return null;
+  await chrome.storage.local.set({ minSeverity: value });
+  const v = await getVisit(tabId);
+  if (!v) return null;
   await refresh(tabId, v);
   return popupState(tabId);
 });

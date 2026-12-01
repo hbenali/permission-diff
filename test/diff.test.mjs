@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { emptyBaseline, emptyVisit, diffVisit, mergeBaseline, isThirdParty, registrableHost, scriptKey, trustItem, normalizeBaseline, countDiff, MAX_SCRIPTS } from '../diff.js';
+import { emptyBaseline, emptyVisit, diffVisit, mergeBaseline, isThirdParty, registrableHost, scriptKey, trustItem, normalizeBaseline, countDiff, topSeverity, severity, MAX_SCRIPTS } from '../diff.js';
 
 const visit = o => ({ ...emptyVisit(), ...o });
 
@@ -83,4 +83,21 @@ test('trusting a script that was not seen this visit changes nothing', () => {
 test('script map is capped', () => {
   const scripts = Object.fromEntries(Array.from({ length: MAX_SCRIPTS + 20 }, (_, i) => ['h/s' + i + '.js', 'x']));
   assert.equal(Object.keys(mergeBaseline(emptyBaseline(), visit({ scripts })).scripts).length, MAX_SCRIPTS);
+});
+
+test('severity levels and thresholds', () => {
+  assert.equal(severity('scripts', 'a.com/x.js'), 'high');
+  assert.equal(severity('capabilities', 'camera/microphone'), 'high');
+  assert.equal(severity('capabilities', 'webrtc'), 'medium');
+  assert.equal(severity('capabilities', 'service-worker'), 'low');
+  assert.equal(severity('capabilities', 'something-new'), 'medium'); // unknown is not hidden
+  assert.equal(severity('thirdParties', 'cdn.x.com'), 'low');
+  const d = { thirdParties: ['t.com', 'u.com'], capabilities: ['webrtc', 'service-worker'], scripts: [] };
+  assert.equal(countDiff(d), 4);
+  assert.equal(countDiff(d, 'medium'), 1);
+  assert.equal(countDiff(d, 'high'), 0);
+  assert.equal(topSeverity(d), 'medium');
+  assert.equal(topSeverity(d, 'high'), null);
+  assert.equal(topSeverity({ thirdParties: [], capabilities: [], scripts: [] }), null);
+  assert.equal(topSeverity({ thirdParties: ['t.com'], capabilities: ['geolocation'], scripts: [] }), 'high');
 });

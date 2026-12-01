@@ -70,4 +70,22 @@ export function trustItem(baseline, visit, kind, value) {
   return b;
 }
 
-export const countDiff = d => d.thirdParties.length + d.capabilities.length + d.scripts.length;
+// Severity of a flagged item. A changed script or access to a sensitive device/data is high;
+// a new third-party domain or a service worker is only worth a glance.
+export const LEVELS = ['low', 'medium', 'high'];
+const CAP_SEVERITY = {
+  'geolocation': 'high', 'camera/microphone': 'high', 'screen-capture': 'high', 'clipboard-read': 'high',
+  'webrtc': 'medium', 'notifications': 'medium', 'service-worker': 'low',
+};
+export function severity(kind, value) {
+  if (kind === 'scripts') return 'high';
+  if (kind === 'capabilities') return CAP_SEVERITY[value] || 'medium'; // unknown capability: do not hide it
+  return 'low'; // thirdParties
+}
+export const atLeast = (sev, min) => LEVELS.indexOf(sev) >= LEVELS.indexOf(min);
+const items = d => ['thirdParties', 'capabilities', 'scripts'].flatMap(k => d[k].map(v => severity(k, v)));
+
+// Items at or above `min` count towards the badge; the rest stay visible in the popup only.
+export const countDiff = (d, min = 'low') => items(d).filter(s => atLeast(s, min)).length;
+// Highest severity among the items at or above `min`, or null when there are none.
+export const topSeverity = (d, min = 'low') => [...LEVELS].reverse().find(l => atLeast(l, min) && items(d).includes(l)) || null;

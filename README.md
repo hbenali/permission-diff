@@ -25,6 +25,8 @@ Status: prototype. Everything stays local (`chrome.storage`); nothing is sent an
 node --test test/diff.test.mjs
 ```
 
+End-to-end in real Chromium (not in CI): see the header of `test/e2e.mjs`.
+
 Privacy policy: [PRIVACY.md](PRIVACY.md), published at https://www.hbenali.ovh/permission-diff-privacy.html (the URL for store listings). Icons: `icons/icon.svg` is the source; the PNGs are rendered from it.
 
 License: [MIT](LICENSE).
@@ -33,4 +35,4 @@ License: [MIT](LICENSE).
 
 - The bundled Public Suffix List (`psl.js`) is a snapshot: refresh it with `node scripts/gen-psl.mjs`.
 - No behavioural baselining yet (what a script does, not only its bytes).
-- Not yet verified in a real browser.
+- Verified in Chromium only through `test/e2e.mjs` (third-party and script diff, geolocation, badge); the popup UI, Firefox and Brave are not.

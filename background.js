@@ -54,13 +54,19 @@ chrome.webNavigation.onCommitted.addListener(d => {
 });
 chrome.tabs.onRemoved.addListener(commit);
 
+// Runs inside the queue, so it sees the visit record that onCommitted (queued just before) writes.
+// Reading it outside the queue raced with that write and attributed early requests to the
+// previous page's visit or dropped them.
+const observeHost = (tabId, host) => serial(async () => {
+  const v = await getVisit(tabId);
+  if (!v || !isThirdParty(v.site, host) || v.thirdParties.includes(host)) return;
+  v.thirdParties.push(host);
+  await refresh(tabId, v);
+});
+
 chrome.webRequest.onBeforeRequest.addListener(d => {
   if (d.tabId < 0) return;
-  getVisit(d.tabId).then(v => {
-    if (!v) return;
-    const host = new URL(d.url).hostname;
-    if (isThirdParty(v.site, host)) observe(d.tabId, 'thirdParties', host);
-  });
+  observeHost(d.tabId, new URL(d.url).hostname);
 }, { urls: ['http://*/*', 'https://*/*'] });
 
 // External scripts: hash the body. Chrome cannot read response bodies, so the script is requested

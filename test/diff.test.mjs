@@ -18,6 +18,31 @@ test('third-party detection uses registrable domain', () => {
   assert.equal(isThirdParty('www.example.co.uk', 'cdn.other.co.uk'), true);
   assert.equal(registrableHost('a.b.example.co.uk'), 'example.co.uk');
 });
+test('registrableHost follows the Public Suffix List', () => {
+  const r = registrableHost;
+  assert.equal(r('example.com'), 'example.com');
+  assert.equal(r('a.b.example.com'), 'example.com');
+  assert.equal(r('www.bbc.co.uk'), 'bbc.co.uk');
+  assert.equal(r('shop.example.com.au'), 'example.com.au');
+  assert.equal(r('x.example.org.uk'), 'example.org.uk');
+  assert.equal(r('www.example.co.jp'), 'example.co.jp'); // old regex missed 3-letter 2LDs
+  assert.equal(r('a.example.gouv.fr'), 'example.gouv.fr');
+  assert.equal(r('Foo.Example.COM.'), 'example.com'); // case and trailing dot
+  assert.equal(r('xn--r8jz45g.xn--zckzah'), 'xn--r8jz45g.xn--zckzah'); // IDN suffix itself
+  assert.equal(r('www.city.kobe.jp'), 'city.kobe.jp'); // exception rule !city.kobe.jp
+  assert.equal(r('a.b.foo.kobe.jp'), 'b.foo.kobe.jp'); // wildcard *.kobe.jp
+  assert.equal(r('github.io'), 'github.io'); // a bare suffix stays as is
+  assert.equal(r('localhost'), 'localhost');
+  assert.equal(r('192.168.1.10'), '192.168.1.10');
+  assert.equal(r('[::1]'), '[::1]');
+});
+test('private-suffix tenants are different sites', () => {
+  assert.equal(isThirdParty('alice.github.io', 'bob.github.io'), true);
+  assert.equal(isThirdParty('a.herokuapp.com', 'b.herokuapp.com'), true);
+  assert.equal(isThirdParty('alice.github.io', 'cdn.alice.github.io'), false);
+  assert.equal(isThirdParty('www.a.co.uk', 'www.b.co.uk'), true);
+  assert.equal(isThirdParty('a.example.com.au', 'b.example.com.au'), false);
+});
 test('scriptKey drops the query string and fragment', () => {
   assert.equal(scriptKey('https://cdn.a.com/lib/app.js?v=3#x'), 'cdn.a.com/lib/app.js');
   assert.equal(scriptKey('not a url'), null);

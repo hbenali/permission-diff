@@ -6,6 +6,7 @@ Status: prototype. Everything stays local (`chrome.storage`); nothing is sent an
 
 ## Features
 
+- Third-party detection uses the Public Suffix List, so `a.github.io` and `b.github.io`, or `x.co.uk` and `y.co.uk`, are different sites.
 - Flags new third-party domains and newly used capabilities (geolocation, camera/mic, clipboard read, service worker, notifications, WebRTC, screen capture) compared with your earlier visits.
 - **Script change detection:** external scripts are hashed (SHA-256, truncated); a known script URL whose content changed is flagged. Brand-new scripts are not (new origins are covered by the domain diff). Sites that serve different content per request, or rotate content-hashed file names, can give false positives or no signal.
 - **Trust and mute:** mark an item (or all items of a kind) as expected for a site, or mute a site's badge.
@@ -30,6 +31,6 @@ License: [MIT](LICENSE).
 
 ## Known gaps
 
-- Naive registrable-domain logic (no public-suffix list).
+- The bundled Public Suffix List (`psl.js`) is a snapshot: refresh it with `node scripts/gen-psl.mjs`.
 - No behavioural baselining yet (what a script does, not only its bytes).
 - Not yet verified in a real browser.

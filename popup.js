@@ -85,7 +85,9 @@ function render(r) {
   const k = known(baseline); if (k) out.append(k);
 }
 
-chrome.tabs.query({ active: true, currentWindow: true })
+// `?tab=<id>` lets tests open this page in a normal tab and point it at another tab.
+const forced = Number(new URLSearchParams(location.search).get('tab'));
+(forced ? Promise.resolve([{ id: forced }]) : chrome.tabs.query({ active: true, currentWindow: true }))
   .then(([tab]) => { tabId = tab.id; return send({ type: 'popup' }); })
   .then(render)
   .catch(() => { $('out').textContent = 'Could not read data for this tab.'; });
